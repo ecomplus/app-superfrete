@@ -7,7 +7,8 @@ on:
     paths:
       - 'functions/**'
       - 'scripts/_constants.js'
-      - 'scripts/firebase-deploy.js'
+      - 'scripts/write-env.js'
+      - '.github/workflows/deploy.yml'
       - '*.json'
       - '.github/deploy'
 
@@ -26,7 +27,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: '18.20.8'
+          node-version: '22.x'
 
       - name: Cache dependencies
         uses: actions/cache@v4
@@ -49,7 +50,13 @@ jobs:
           FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
           FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
           SERVER_OPERATOR_TOKEN: ${{ secrets.SERVER_OPERATOR_TOKEN }}
-        run: npm run deploy
+        run: |
+          set -o pipefail
+          npm run deploy -- --project "$FIREBASE_PROJECT_ID" 2>&1 | tee deploy.log
+          if ! grep -q 'Deploy complete!' deploy.log; then
+            echo "::error::O deploy terminou sem confirmar a publicação das functions"
+            exit 1
+          fi
 
   update-app-json:
     name: Update application and publish
@@ -108,7 +115,7 @@ jobs:
         if: steps.pkg_version.outputs.publish == 1
         uses: actions/setup-node@v4
         with:
-          node-version: '18.20.8'
+          node-version: '22.x'
           registry-url: 'https://registry.npmjs.org/'
 
       - name: Cache dependencies

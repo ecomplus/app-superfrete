@@ -46,7 +46,7 @@ server.use((req, res, next) => {
         // GET /(auth).json
       }
       // check for operator token
-      if (operatorToken !== (req.get('x-operator-token') || req.query.operator_token)) {
+      if (!operatorToken || operatorToken !== (req.get('x-operator-token') || req.query.operator_token)) {
         // last check for IP address from E-Com Plus servers
         const clientIp = req.get('x-forwarded-for') || req.connection.remoteAddress
         if (ecomServerIps.indexOf(clientIp) === -1) {
